@@ -69,14 +69,11 @@ export const AuthProvider = ({ children }) => {
     
     // Safety timeout to prevent infinite loading state
     const timeout = setTimeout(() => {
-      if (loading) {
-        logger.warn('Auth loading timeout triggered - forcing loading state to false');
-        setLoading(false);
-      }
+      setLoading(false);
     }, 3000); // 3 seconds timeout
     
     return () => clearTimeout(timeout);
-  }, [loading]);
+  }, []); // Remove loading from dependency array
 
   // Register a new user
   const register = async (userData) => {
@@ -201,8 +198,10 @@ export const AuthProvider = ({ children }) => {
   // Login user
   const login = async (credentials) => {
     try {
+      console.log('Login started - setting loading to true');
       setError(null);
       setLoading(true);
+      console.log('Loading state set to true');
 
       logger.logAuthAction('login_attempt', {
         phoneNumber: credentials.phoneNumber ? `${credentials.phoneNumber.substring(0, 3)}***` : 'undefined'
@@ -258,7 +257,9 @@ export const AuthProvider = ({ children }) => {
       setError(errorMessage);
       return { success: false, error: errorMessage };
     } finally {
+      console.log('Login finished - setting loading to false');
       setLoading(false);
+      console.log('Loading state set to false');
     }
   };
 
@@ -319,11 +320,15 @@ export const AuthProvider = ({ children }) => {
     try {
       logger.info('Testing API connection');
       
+      // Log the API URL we're trying to connect to
+      const apiUrl = `${API_BASE_URL.replace('/api', '')}/`;
+      console.log(`AuthContext: Testing connection to ${apiUrl}`);
+      
       // Set a timeout for the fetch request
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
       
-      const response = await fetch(`${API_BASE_URL.replace('/api', '')}/`, {
+      const response = await fetch(apiUrl, {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal
@@ -336,12 +341,21 @@ export const AuthProvider = ({ children }) => {
       console.log('API connection test:', data);
       return { success: true, message: data };
     } catch (error) {
-      const errorMessage = error.name === 'AbortError' 
-        ? 'Connection timeout. Server is not responding.'
-        : error.message;
+      let errorMessage;
+      
+      if (error.name === 'AbortError') {
+        errorMessage = 'Connection timeout. Server is not responding.';
+      } else if (error.message.includes('ECONNRESET')) {
+        errorMessage = 'Database connection failed. Please try again.';
+      } else if (error.message.includes('Failed to fetch')) {
+        errorMessage = 'Cannot reach the server. Please check your network connection.';
+      } else {
+        errorMessage = error.message;
+      }
         
       logger.error('API connection test failed', { 
         error: errorMessage,
+        originalError: error.message,
         apiUrl: API_BASE_URL
       });
       console.error('API connection test error:', errorMessage);

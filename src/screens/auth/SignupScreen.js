@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Keyboard } from 'react-native';
-import { Button, Text, HelperText, TextInput } from 'react-native-paper';
+import { Button, Text, HelperText, TextInput, ActivityIndicator } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import Logo from '../../components/Logo';
@@ -89,6 +89,9 @@ const SignupScreen = ({ navigation }) => {
   };
 
   const handleSubmit = async () => {
+    // Prevent multiple submissions
+    if (loading) return;
+    
     if (validateForm()) {
       const { confirmPassword, ...userData } = formData;
       
@@ -103,9 +106,15 @@ const SignupScreen = ({ navigation }) => {
     }
   };
 
-  return (
+    return (
     <SafeAreaView style={styles.container}>
-      <ScrollView 
+      {loading && (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" color="#403D39" />
+          <Text style={styles.loadingText}>{t('creating_account')}</Text>
+        </View>
+      )}
+      <ScrollView
         ref={scrollViewRef}
         contentContainerStyle={styles.scrollContainer}
         keyboardShouldPersistTaps="handled"
@@ -123,6 +132,7 @@ const SignupScreen = ({ navigation }) => {
           error={!!errors.firstName}
           nextField={lastNameRef}
           autoCapitalize="words"
+          disabled={loading}
         />
         {errors.firstName && <HelperText type="error">{errors.firstName}</HelperText>}
         
@@ -134,6 +144,7 @@ const SignupScreen = ({ navigation }) => {
           error={!!errors.lastName}
           nextField={phoneNumberRef}
           autoCapitalize="words"
+          disabled={loading}
         />
         {errors.lastName && <HelperText type="error">{errors.lastName}</HelperText>}
         
@@ -145,6 +156,7 @@ const SignupScreen = ({ navigation }) => {
           keyboardType="phone-pad"
           error={!!errors.phoneNumber}
           nextField={passwordRef}
+          disabled={loading}
         />
         {errors.phoneNumber && <HelperText type="error">{errors.phoneNumber}</HelperText>}
         
@@ -156,10 +168,11 @@ const SignupScreen = ({ navigation }) => {
           secureTextEntry={!showPassword}
           error={!!errors.password}
           nextField={confirmPasswordRef}
+          disabled={loading}
           right={
             <TextInput.Icon
               icon={showPassword ? 'eye-off' : 'eye'}
-              onPress={() => setShowPassword(!showPassword)}
+              onPress={() => !loading && setShowPassword(!showPassword)}
             />
           }
         />
@@ -176,10 +189,11 @@ const SignupScreen = ({ navigation }) => {
             Keyboard.dismiss();
             handleSubmit();
           }}
+          disabled={loading}
           right={
             <TextInput.Icon
               icon={showConfirmPassword ? 'eye-off' : 'eye'}
-              onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+              onPress={() => !loading && setShowConfirmPassword(!showConfirmPassword)}
             />
           }
         />
@@ -192,13 +206,16 @@ const SignupScreen = ({ navigation }) => {
           loading={loading}
           disabled={loading}
         >
-          {t('sign_up')}
+          {loading ? t('creating_account') : t('sign_up')}
         </Button>
         
         <View style={styles.footer}>
           <Text>{t('already_have_account')} </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-            <Text style={styles.link}>{t('login')}</Text>
+          <TouchableOpacity 
+            onPress={() => !loading && navigation.navigate('Login')}
+            disabled={loading}
+          >
+            <Text style={[styles.link, loading && styles.disabledLink]}>{t('login')}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -241,6 +258,26 @@ const styles = StyleSheet.create({
   },
   link: {
     color: '#EB5E28',
+    fontWeight: 'bold',
+  },
+  disabledLink: {
+    opacity: 0.5,
+  },
+  loadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(255, 252, 242, 0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1000,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#403D39',
     fontWeight: 'bold',
   },
 });

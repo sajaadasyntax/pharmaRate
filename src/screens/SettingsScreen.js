@@ -194,6 +194,18 @@ export default function SettingsScreen({ navigation }) {
 
       <Card style={styles.card}>
         <Card.Content>
+          <Title>{t('material_icons')}</Title>
+          <List.Item
+            title={t('material_icons')}
+            description={t('from_google_fonts')}
+            left={(props) => <List.Icon {...props} icon="palette" />}
+            onPress={() => navigation.navigate('MaterialIcons')}
+          />
+        </Card.Content>
+      </Card>
+
+      <Card style={styles.card}>
+        <Card.Content>
           <Title>{t('about')}</Title>
           <List.Item
             title={t('app_name')}

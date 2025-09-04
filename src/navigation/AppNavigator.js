@@ -29,6 +29,7 @@ import CreateInvoiceScreen from '../screens/CreateInvoiceScreen';
 import InvoicesScreen from '../screens/InvoicesScreen';
 import LogsScreen from '../screens/LogsScreen';
 import DataMigrationScreen from '../screens/DataMigrationScreen';
+import MaterialIconsScreen from '../screens/MaterialIconsScreen';
 
 // Create navigators
 const Tab = createBottomTabNavigator();
@@ -132,6 +133,11 @@ const SettingsStack = () => {
         name="DataMigration" 
         component={DataMigrationScreen} 
         options={{ title: 'Data Migration' }} 
+      />
+      <Stack.Screen 
+        name="MaterialIcons" 
+        component={MaterialIconsScreen} 
+        options={{ title: t('material_icons') }} 
       />
     </Stack.Navigator>
   );

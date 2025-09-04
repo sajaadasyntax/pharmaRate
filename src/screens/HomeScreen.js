@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
-import { Card, Title, Paragraph, Button, ActivityIndicator, Text, IconButton } from 'react-native-paper';
+import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
+import { Card, Title, Paragraph, ActivityIndicator, Text, Divider, List } from 'react-native-paper';
 import Logo from '../components/Logo';
-import { ProductService } from '../services/ProductService';
-import { ExchangeRateService } from '../services/ExchangeRateService';
-import { formatCurrency, formatNumber } from '../utils/formatters';
+import { ServiceFactory } from '../services/ServiceFactory';
+import { formatNumber, formatDate } from '../utils/formatters';
 import { useLanguage } from '../localization/LanguageContext';
 import { MaterialIcons } from '@expo/vector-icons';
 
@@ -12,20 +11,20 @@ export default function HomeScreen({ navigation }) {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [inventoryValue, setInventoryValue] = useState({
-    totalUsd: 0,
-    totalCurrentSdg: 0,
-  });
   const [latestRate, setLatestRate] = useState(null);
   const [productCount, setProductCount] = useState(0);
+  const [latestInvoices, setLatestInvoices] = useState([]);
+  const [customerMap, setCustomerMap] = useState({});
 
   const loadData = async () => {
     try {
       setLoading(true);
       
-      // Get inventory value
-      const value = await ProductService.getInventoryValue();
-      setInventoryValue(value);
+      // Get services
+      const ExchangeRateService = ServiceFactory.getExchangeRateService();
+      const ProductService = ServiceFactory.getProductService();
+      const InvoiceService = ServiceFactory.getInvoiceService();
+      const CustomerService = ServiceFactory.getCustomerService();
       
       // Get latest exchange rate
       const rate = await ExchangeRateService.getLatestRate();
@@ -34,6 +33,22 @@ export default function HomeScreen({ navigation }) {
       // Get available products count
       const products = await ProductService.getAvailableProducts();
       setProductCount(products.length);
+      
+      // Get latest invoices
+      const invoices = await InvoiceService.getAllInvoices();
+      // Sort by date (newest first) and take only the latest 5
+      const latest = invoices
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .slice(0, 5);
+      setLatestInvoices(latest);
+      
+      // Get customers for the invoices
+      const customers = await CustomerService.getAllCustomers();
+      const customerMapping = {};
+      customers.forEach(customer => {
+        customerMapping[customer.id] = customer;
+      });
+      setCustomerMap(customerMapping);
     } catch (error) {
       console.error('Error loading home data:', error);
     } finally {
@@ -108,68 +123,57 @@ export default function HomeScreen({ navigation }) {
           </Card.Content>
         </Card>
       </View>
-
-      <Card style={styles.summaryCard}>
+      
+      <Card style={styles.invoicesCard}>
         <Card.Content>
-          <Title>{t('inventory_summary')}</Title>
-          <View style={styles.summaryRow}>
-            <View style={styles.summaryItem}>
-              <Text style={styles.summaryLabel}>{t('value_usd')}</Text>
-              <Text style={styles.summaryValue}>
-                {formatCurrency(inventoryValue.totalUsd, 'USD')}
-              </Text>
-            </View>
-            <View style={styles.summaryItem}>
-              <Text style={styles.summaryLabel}>{t('current_value_sdg')}</Text>
-              <Text style={styles.summaryValue}>
-                {formatCurrency(inventoryValue.totalCurrentSdg, 'SDG')}
-              </Text>
-            </View>
+          <View style={styles.sectionHeader}>
+            <Title>{t('latest_invoices')}</Title>
+            <TouchableOpacity onPress={() => navigation.navigate('Invoices')}>
+              <Text style={styles.viewAllLink}>{t('view_all')}</Text>
+            </TouchableOpacity>
           </View>
+          
+          {latestInvoices.length === 0 ? (
+            <Text style={styles.emptyText}>{t('no_invoices_found')}</Text>
+          ) : (
+            latestInvoices.map((invoice, index) => {
+              const customer = customerMap[invoice.customerId] || { name: t('unknown_customer') };
+              const isLastItem = index === latestInvoices.length - 1;
+              
+              return (
+                <React.Fragment key={invoice.id}>
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate('Invoices', {
+                      screen: 'InvoiceDetail',
+                      params: { invoiceId: invoice.id }
+                    })}
+                  >
+                    <List.Item
+                      title={customer.name}
+                      description={`${formatDate(invoice.date)} · ${t(invoice.paymentStatus)}`}
+                      left={props => <List.Icon {...props} icon="receipt" />}
+                      right={props => (
+                        <View {...props} style={styles.invoiceStatusContainer}>
+                          <Text style={[
+                            styles.invoiceStatus,
+                            invoice.paymentStatus === 'paid' && styles.paidStatus,
+                            invoice.paymentStatus === 'partial' && styles.partialStatus,
+                            invoice.paymentStatus === 'unpaid' && styles.unpaidStatus,
+                          ]}>
+                            {t(invoice.paymentStatus)}
+                          </Text>
+                        </View>
+                      )}
+                    />
+                  </TouchableOpacity>
+                  {!isLastItem && <Divider />}
+                </React.Fragment>
+              );
+            })
+          )}
         </Card.Content>
       </Card>
 
-      <Card style={styles.actionsCard}>
-        <Card.Content>
-          <Title>{t('quick_actions')}</Title>
-        </Card.Content>
-        <Card.Actions style={styles.actionButtons}>
-          <Button 
-            mode="contained" 
-            icon="plus"
-            onPress={() => navigation.navigate('Products', { screen: 'AddProduct' })}
-            style={styles.actionButton}
-          >
-            {t('add_products')}
-          </Button>
-          <Button 
-            mode="outlined" 
-            icon="minus"
-            onPress={() => navigation.navigate('Products', { screen: 'WithdrawProduct' })}
-            style={styles.actionButton}
-          >
-            {t('withdraw_products')}
-          </Button>
-        </Card.Actions>
-        <Card.Actions style={styles.actionButtons}>
-          <Button 
-            mode="contained" 
-            icon="receipt"
-            onPress={() => navigation.navigate('Customers', { screen: 'CustomersList' })}
-            style={styles.actionButton}
-          >
-            {t('create_invoice')}
-          </Button>
-          <Button 
-            mode="outlined" 
-            icon="cog"
-            onPress={() => navigation.navigate('Settings')}
-            style={styles.actionButton}
-          >
-            {t('settings')}
-          </Button>
-        </Card.Actions>
-      </Card>
     </ScrollView>
   );
 }
@@ -228,46 +232,48 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginTop: 5,
   },
-  summaryCard: {
+  invoicesCard: {
     marginBottom: 15,
     elevation: 2,
     backgroundColor: '#FFFCF2',
     borderColor: '#E6E2DD',
     borderWidth: 1,
   },
-  summaryRow: {
+  sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 10,
-  },
-  summaryItem: {
     alignItems: 'center',
-    padding: 10,
-    flex: 1,
+    marginBottom: 10,
   },
-  summaryLabel: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 5,
-  },
-  summaryValue: {
-    fontSize: 18,
+  viewAllLink: {
+    color: '#EB5E28',
     fontWeight: 'bold',
   },
-  actionsCard: {
-    marginBottom: 15,
-    elevation: 2,
-    backgroundColor: '#FFFCF2',
-    borderColor: '#E6E2DD',
-    borderWidth: 1,
+  emptyText: {
+    textAlign: 'center',
+    marginVertical: 20,
+    color: '#8A817C',
   },
-  actionButtons: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
+  invoiceStatusContainer: {
+    justifyContent: 'center',
   },
-  actionButton: {
-    flex: 1,
-    margin: 5,
+  invoiceStatus: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  paidStatus: {
+    backgroundColor: '#e6f4ea',
+    color: '#34a853',
+  },
+  partialStatus: {
+    backgroundColor: '#fff8e1',
+    color: '#ffa000',
+  },
+  unpaidStatus: {
+    backgroundColor: '#fce8e6',
+    color: '#ea4335',
   },
 });

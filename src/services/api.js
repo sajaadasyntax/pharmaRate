@@ -26,10 +26,10 @@ const getDeviceIP = () => {
     }
     
     // Default fallback
-    return '10.36.195.5'; // Hardcoded fallback based on logs
+    return '10.78.164.5'; // Updated to match actual server IP
   } catch (error) {
     console.warn('Failed to get device IP:', error);
-    return '10.36.195.5'; // Hardcoded fallback based on logs
+    return '10.78.164.5'; // Updated to match actual server IP
   }
 };
 
@@ -99,7 +99,7 @@ class ApiService {
   async request(method, endpoint, data = null, options = {}) {
     const url = `${this.baseURL}${endpoint}`;
     const startTime = Date.now();
-    const requestTimeout = options.timeout || 15000; // 15 seconds default timeout
+    const requestTimeout = options.timeout || 8000; // 8 seconds default timeout for better UX
 
     try {
       // Log request
@@ -223,7 +223,19 @@ const apiService = new ApiService();
 // Test connection to the API and log the result
 const testAPIConnection = async () => {
   try {
+    // Log detailed connection info for debugging
+    const deviceIP = getDeviceIP();
     const url = `${API_BASE_URL.replace('/api', '')}`;
+    console.log(`
+---------- API CONNECTION INFO ----------
+Device IP: ${deviceIP}
+API URL: ${url}
+Platform: ${Platform.OS}
+Is Emulator: ${Platform.constants?.Brand?.includes('google') || Platform.constants?.Manufacturer?.includes('Google') ? 'Yes' : 'No'}
+Expo Manifest URL: ${global.__EXPO_MANIFEST_URL__ || global.__EXPO_CONSTANTS_MANIFEST_URL__ || 'Not available'}
+----------------------------------------
+    `);
+    
     console.log(`Testing API connection to: ${url}`);
     
     const response = await fetch(url, {
@@ -247,7 +259,57 @@ const testAPIConnection = async () => {
   }
 };
 
+// Function to try multiple IP addresses if the primary one fails
+const tryAlternativeIPs = async () => {
+  // List of potential IP addresses to try
+  const potentialIPs = [
+    '10.78.164.5',  // From logs
+    '10.36.195.5',  // From logs
+    '192.168.1.100', // Common local IP
+    '192.168.0.100', // Common local IP
+    'localhost'     // Localhost as last resort
+  ];
+  
+  console.log('Trying alternative IP addresses...');
+  
+  for (const ip of potentialIPs) {
+    try {
+      const url = `http://${ip}:5000/`;
+      console.log(`Testing connection to: ${url}`);
+      
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2000); // Short timeout
+      
+      const response = await fetch(url, {
+        method: 'GET',
+        signal: controller.signal
+      });
+      
+      clearTimeout(timeoutId);
+      
+      if (response.ok) {
+        console.log(`✅ Successfully connected to ${ip}`);
+        return ip;
+      }
+    } catch (error) {
+      console.log(`❌ Failed to connect to ${ip}: ${error.message}`);
+    }
+  }
+  
+  console.log('❌ All connection attempts failed');
+  return null;
+};
+
 // Run the test when the module is imported
-testAPIConnection();
+testAPIConnection().then(success => {
+  if (!success) {
+    console.log('Initial connection failed, trying alternative IPs...');
+    tryAlternativeIPs().then(workingIP => {
+      if (workingIP) {
+        console.log(`Found working IP: ${workingIP}. Please update the default IP in the code.`);
+      }
+    });
+  }
+});
 
 export default apiService;

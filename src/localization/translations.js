@@ -23,6 +23,17 @@ export const translations = {
     email: 'Email',
     address: 'Address',
     notes: 'Notes',
+    edit: 'Edit',
+    search: 'Search',
+    cart: 'Cart',
+    profile: 'Profile',
+    
+    // Material Icons Demo
+    material_icons: 'Material Icons',
+    from_google_fonts: 'from Google Fonts',
+    material_icons_description: 'This is a demonstration of Material Icons from Google Fonts that you can use in your app.',
+    how_to_use: 'How to Use',
+    paper_icon_usage: 'React Native Paper Icons',
     invoices: 'Invoices',
     search_customers: 'Search customers',
     no_customers: 'No customers found',
@@ -62,6 +73,8 @@ export const translations = {
     logout_confirmation: 'Are you sure you want to logout?',
     account: 'Account',
     account_management: 'Account Management',
+    logging_in: 'Logging in...',
+    creating_account: 'Creating account...',
     
     // Navigation
     home: 'Home',
@@ -86,6 +99,8 @@ export const translations = {
     quick_actions: 'Quick Actions',
     add_products: 'Add Products',
     withdraw_products: 'Withdraw Products',
+    latest_invoices: 'Latest Invoices',
+    view_all: 'View All',
     
     // Products Screen
     search_products: 'Search products',
@@ -291,6 +306,17 @@ export const translations = {
     email: 'البريد الإلكتروني',
     address: 'العنوان',
     notes: 'ملاحظات',
+    edit: 'تعديل',
+    search: 'بحث',
+    cart: 'سلة التسوق',
+    profile: 'الملف الشخصي',
+    
+    // Material Icons Demo
+    material_icons: 'أيقونات ماتيريال',
+    from_google_fonts: 'من خطوط جوجل',
+    material_icons_description: 'هذا عرض توضيحي لأيقونات ماتيريال من خطوط جوجل التي يمكنك استخدامها في تطبيقك.',
+    how_to_use: 'كيفية الاستخدام',
+    paper_icon_usage: 'أيقونات React Native Paper',
     invoices: 'الفواتير',
     search_customers: 'بحث عن العملاء',
     no_customers: 'لا يوجد عملاء',
@@ -330,6 +356,8 @@ export const translations = {
     logout_confirmation: 'هل أنت متأكد من تسجيل الخروج؟',
     account: 'الحساب',
     account_management: 'إدارة الحساب',
+    logging_in: 'جارٍ تسجيل الدخول...',
+    creating_account: 'جارٍ إنشاء الحساب...',
     
     // Navigation
     home: 'الرئيسية',
@@ -354,6 +382,8 @@ export const translations = {
     quick_actions: 'إجراءات سريعة',
     add_products: 'إضافة منتجات',
     withdraw_products: 'سحب منتجات',
+    latest_invoices: 'أحدث الفواتير',
+    view_all: 'عرض الكل',
     
     // Products Screen
     search_products: 'بحث عن منتجات',
